@@ -15,6 +15,10 @@ CPU is percent of **one core**; divide by six for the Task Manager value. Memory
 
 These are single runs on a PC in normal use, so small differences mean nothing.
 
+## Memory over time
+
+A 4K video on both displays ran for ten minutes in the installed app. Private memory of all processes moved between about 480 and 565 MB without a lasting rise. The app itself stayed at 11 MB; the variation came from the WebView2 GPU process. (Private memory is higher than the private working set used above.) Runs of several hours have not been measured.
+
 ## Frame-rate limit
 
 Drawing the spanning 4K video through a canvas at a fixed rate, compared with normal playback:
