@@ -4,7 +4,7 @@
 //! message loop, which avoids re-entrancy when Windows calls back in the middle of an operation.
 
 use std::cell::RefCell;
-use std::collections::VecDeque;
+use std::collections::{BTreeSet, VecDeque};
 use std::sync::OnceLock;
 
 use webview2_com::Microsoft::Web::WebView2::Win32::{ICoreWebView2Controller, ICoreWebView2Environment};
@@ -182,6 +182,8 @@ pub fn set_opacity(hwnd: HWND, alpha: u8) -> Result<()> {
 pub struct CoverageHooks {
     hooks: Vec<HWINEVENTHOOK>,
     foreground: Option<HWINEVENTHOOK>,
+    covering: Vec<HWINEVENTHOOK>,
+    covering_threads: BTreeSet<(u32, u32)>,
 }
 
 unsafe extern "system" fn on_win_event(
@@ -194,10 +196,7 @@ unsafe extern "system" fn on_win_event(
 
 fn hook(min: u32, max: u32, pid: u32, tid: u32) -> Option<HWINEVENTHOOK> {
     let h = unsafe {
-        SetWinEventHook(
-            min, max, None, Some(on_win_event), pid, tid,
-            WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS,
-        )
+        SetWinEventHook(min, max, None, Some(on_win_event), pid, tid, WINEVENT_OUTOFCONTEXT)
     };
     if h.is_invalid() {
         tracing::error!("SetWinEventHook failed for events {min:#x}..{max:#x}");
@@ -212,7 +211,12 @@ impl CoverageHooks {
             hook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, 0, 0),
             hook(EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MINIMIZEEND, 0, 0),
         ];
-        Self { hooks: hooks.into_iter().flatten().collect(), foreground: None }
+        Self {
+            hooks: hooks.into_iter().flatten().collect(),
+            foreground: None,
+            covering: vec![],
+            covering_threads: BTreeSet::new(),
+        }
     }
 
     /// Follows size changes of the foreground window only. A global subscription would also
@@ -231,6 +235,28 @@ impl CoverageHooks {
             }
         }
     }
+
+    /// Follows the windows that cover a monitor. They need not be in the foreground, so closing
+    /// one may cause no other event.
+    pub fn follow_covering(&mut self, windows: impl Iterator<Item = HWND>) {
+        let threads: BTreeSet<(u32, u32)> = windows
+            .map(|w| {
+                let mut pid = 0;
+                (unsafe { GetWindowThreadProcessId(w, Some(&mut pid)) }, pid)
+            })
+            .filter(|(tid, _)| *tid != 0)
+            .collect();
+        if threads == self.covering_threads {
+            return;
+        }
+        self.covering.drain(..).for_each(unhook);
+        for (tid, pid) in &threads {
+            self.covering.extend(hook(EVENT_OBJECT_DESTROY, EVENT_OBJECT_HIDE, *pid, *tid));
+            self.covering
+                .extend(hook(EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE, *pid, *tid));
+        }
+        self.covering_threads = threads;
+    }
 }
 
 fn unhook(h: HWINEVENTHOOK) {
@@ -241,6 +267,6 @@ fn unhook(h: HWINEVENTHOOK) {
 
 impl Drop for CoverageHooks {
     fn drop(&mut self) {
-        self.hooks.drain(..).chain(self.foreground.take()).for_each(unhook);
+        self.hooks.drain(..).chain(self.covering.drain(..)).chain(self.foreground.take()).for_each(unhook);
     }
 }

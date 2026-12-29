@@ -9,12 +9,12 @@ use crate::core::geometry::Rect;
 
 struct Scan<'a> {
     monitors: &'a [Rect],
-    covered: Vec<bool>,
+    covered: Vec<Option<HWND>>,
 }
 
-/// One flag per monitor. Called on window events, never on a timer loop.
-pub fn covered_monitors(monitors: &[Rect]) -> Vec<bool> {
-    let mut scan = Scan { monitors, covered: vec![false; monitors.len()] };
+/// The topmost covering window of each monitor, if any. Called on window events, never on a timer loop.
+pub fn covered_monitors(monitors: &[Rect]) -> Vec<Option<HWND>> {
+    let mut scan = Scan { monitors, covered: vec![None; monitors.len()] };
     // The callback always returns TRUE, so an error here means enumeration itself failed.
     if let Err(e) = unsafe { EnumWindows(Some(visit), LPARAM(&mut scan as *mut Scan as isize)) } {
         tracing::warn!("EnumWindows failed: {e}");
@@ -32,7 +32,10 @@ unsafe extern "system" fn visit(hwnd: HWND, lparam: LPARAM) -> BOOL {
     // Geometry first: it rejects nearly every window without further calls.
     if scan.monitors.iter().any(|m| rect.contains(m)) && hides_desktop(hwnd) {
         for (m, c) in scan.monitors.iter().zip(&mut scan.covered) {
-            *c |= rect.contains(m);
+            // Windows are listed from top to bottom.
+            if c.is_none() && rect.contains(m) {
+                *c = Some(hwnd);
+            }
         }
     }
     true.into()

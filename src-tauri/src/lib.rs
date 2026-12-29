@@ -29,6 +29,10 @@ fn setup(app: &AppHandle) -> Result<()> {
     app.manage(logging::init(&data)?);
     tracing::info!("WPManager {} starting", app.package_info().version);
 
+    if std::env::args().any(|a| a == "--perf") {
+        platform::perf::start();
+    }
+
     let paths = Paths::new(data);
     app.asset_protocol_scope().allow_directory(&paths.thumbnails, false)?;
     let handle = app.clone();

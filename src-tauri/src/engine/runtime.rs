@@ -34,6 +34,7 @@ const ATTACH_ATTEMPTS: u32 = 60;
 /// Ten seconds without a desktop count as a failure (still images are shown instead).
 const ATTACH_REPORT_AFTER: u32 = 20;
 const MAX_CRASHES_PER_MINUTE: usize = 3;
+const CRASHING: &str = "The video player keeps crashing. Apply the wallpaper again to retry.";
 
 type ProbeReply = Sender<std::result::Result<ProbeResult, String>>;
 
@@ -201,8 +202,15 @@ impl Runtime {
             },
             Signal::RendererFailed(id) => self.renderer_failed(id),
             Signal::BrowserExited(id) => {
-                if self.players.iter().any(|p| p.id == id) && self.note_crash() {
+                // Every player reports the same exit; the first report replaces them all.
+                if self.players.iter().any(|p| p.id == id) {
+                    let retry = self.note_crash();
                     self.reset_environment();
+                    if !retry {
+                        for s in &self.desired {
+                            self.failures.insert(s.key.clone(), CRASHING.into());
+                        }
+                    }
                     self.reconcile();
                 }
             }
@@ -558,7 +566,7 @@ impl Runtime {
         if self.note_crash() {
             self.reconcile();
         } else {
-            self.failures.insert(key, "The video player keeps crashing on this file".into());
+            self.failures.insert(key, CRASHING.into());
         }
     }
 
@@ -597,11 +605,14 @@ impl Runtime {
             self.desired.iter().flat_map(|s| s.monitors.iter().copied()).collect();
         rects.sort_by_key(|r| (r.x, r.y));
         rects.dedup();
-        let flags = match self.options.pause_on_fullscreen {
+        let covering = match self.options.pause_on_fullscreen {
             true => covered_monitors(&rects),
-            false => vec![false; rects.len()],
+            false => vec![None; rects.len()],
         };
-        self.covered = rects.into_iter().zip(flags).collect();
+        if let Some(h) = &mut self.hooks {
+            h.follow_covering(covering.iter().flatten().copied());
+        }
+        self.covered = rects.into_iter().zip(covering.iter().map(Option::is_some)).collect();
     }
 
     fn apply_policy(&mut self) {
