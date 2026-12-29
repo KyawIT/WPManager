@@ -9,7 +9,7 @@ use std::sync::OnceLock;
 
 use webview2_com::Microsoft::Web::WebView2::Win32::{ICoreWebView2Controller, ICoreWebView2Environment};
 use windows::core::w;
-use windows::Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, WPARAM};
+use windows::Win32::Foundation::{ERROR_CLASS_ALREADY_EXISTS, HINSTANCE, HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::Graphics::Gdi::{GetStockObject, BLACK_BRUSH, HBRUSH};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::Power::{
@@ -134,7 +134,11 @@ pub fn create_event_window() -> Result<HWND> {
         };
         for c in [&class, &host] {
             if RegisterClassW(c) == 0 {
-                return Err(windows::core::Error::from_thread().into());
+                let e = windows::core::Error::from_thread();
+                // The classes outlive an engine that was stopped earlier in this process.
+                if e.code() != ERROR_CLASS_ALREADY_EXISTS.to_hresult() {
+                    return Err(e.into());
+                }
             }
         }
         let hwnd = CreateWindowExW(
