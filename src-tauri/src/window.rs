@@ -29,6 +29,10 @@ fn native_theme(t: Theme) -> Option<tauri::Theme> {
     }
 }
 
+pub fn is_open(app: &AppHandle) -> bool {
+    app.get_webview_window(LABEL).is_some()
+}
+
 /// Shows the window, creating it if necessary. `page` selects the page to show.
 pub fn open(app: &AppHandle, page: Option<&str>) {
     // Creating a WebView inside an event handler of the main thread would deadlock on Windows.
@@ -90,6 +94,14 @@ fn show(app: &AppHandle, page: Option<&str>) -> Result<()> {
             }
         }
         WindowEvent::CloseRequested { .. } => closing(&w),
+        WindowEvent::Destroyed => {
+            let app = w.app_handle().clone();
+            // The window is still registered while this event is delivered.
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_secs(2));
+                crate::updater::install_if_unused(&app);
+            });
+        }
         _ => {}
     });
     Ok(())

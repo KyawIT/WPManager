@@ -32,6 +32,7 @@ pub struct Settings {
     /// 0 to 100.
     pub volume: u8,
     pub resume_after_sleep: bool,
+    pub auto_update: bool,
 }
 
 impl Default for Settings {
@@ -50,6 +51,7 @@ impl Default for Settings {
             muted: true,
             volume: 50,
             resume_after_sleep: true,
+            auto_update: true,
         }
     }
 }

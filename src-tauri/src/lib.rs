@@ -8,6 +8,7 @@ pub mod media;
 pub mod platform;
 pub mod state;
 mod tray;
+mod updater;
 mod window;
 
 use std::path::PathBuf;
@@ -64,9 +65,11 @@ fn setup(app: &AppHandle) -> Result<()> {
         Ok(_) => {}
         Err(e) => tracing::warn!("could not read the startup setting: {e}"),
     }
+    let note = updater::take_note(&state, &app.package_info().version.to_string())?;
     app.manage(state);
+    updater::start(app)?;
     tray::create(app)?;
-    if !settings.launch_minimized {
+    if note.map_or(!settings.launch_minimized, |n| n.window) {
         window::open(app, None);
     }
     Ok(())
@@ -77,6 +80,7 @@ pub fn run() {
         // Has to be first, so a second launch ends before anything else starts.
         .plugin(tauri_plugin_single_instance::init(|app, _, _| window::open(app, None)))
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))
         .setup(|app| Ok(setup(app.handle())?))
         .invoke_handler(tauri::generate_handler![
@@ -104,6 +108,9 @@ pub fn run() {
             commands::stop_playlist,
             commands::get_cache_size,
             commands::clean_cache,
+            commands::get_update_status,
+            commands::check_for_update,
+            commands::install_update,
         ])
         .build(tauri::generate_context!());
     let app = match result {

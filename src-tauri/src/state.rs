@@ -18,6 +18,7 @@ use crate::media;
 use crate::platform::monitors::{self, Monitor};
 use crate::platform::static_wallpaper::DesktopWallpaper;
 use crate::platform::{com, shell};
+use crate::updater::{AfterUpdate, AFTER_UPDATE};
 
 #[derive(Debug, Clone)]
 pub struct Paths {
@@ -152,6 +153,9 @@ impl App {
         std::fs::create_dir_all(&paths.thumbnails)?;
         let db = Db::open(&paths.database)?;
         let settings = db.settings()?;
+        // After an update everything continues as before, whatever the startup setting says.
+        let updated = db.state::<Option<AfterUpdate>>(AFTER_UPDATE)?.flatten();
+        let restore = updated.map_or(settings.restore_on_launch, |u| u.applied);
         let found = monitors::enumerate()?;
         db.remember_monitors(&found)?;
         let (tx, rx) = channel();
@@ -178,7 +182,7 @@ impl App {
         let service = app.clone();
         std::thread::Builder::new()
             .name("wpm-service".into())
-            .spawn(move || service.serve(rx, settings.restore_on_launch))?;
+            .spawn(move || service.serve(rx, restore))?;
         Ok(app)
     }
 
@@ -655,6 +659,10 @@ impl App {
             applied: self.applied.load(Ordering::Relaxed),
             error: lock(&self.error).clone(),
         })
+    }
+
+    pub fn is_applied(&self) -> bool {
+        self.applied.load(Ordering::Relaxed)
     }
 
     pub fn is_paused(&self) -> bool {

@@ -1,13 +1,13 @@
 import {
-  BatteryMedium, Brush, Cpu, Database, HardDrive, type LucideIcon, Maximize, Minimize2, MoonStar, Palette,
-  PanelBottomClose, Power, Repeat, RotateCcw, Volume2,
+  BatteryMedium, Brush, Cpu, Database, Download, HardDrive, type LucideIcon, Maximize, Minimize2, MoonStar, Palette,
+  PanelBottomClose, Power, RefreshCw, Repeat, RotateCcw, Volume2,
 } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 import { Page, Select, Toggle } from '../components/common/controls';
 import { formatBytes } from '../lib/format';
 import { api } from '../services/api';
 import { notify, run, useApp, useSnapshot } from '../stores/app';
-import type { Settings as Values, Theme } from '../types';
+import type { Settings as Values, Theme, UpdateStatus } from '../types';
 
 const ACCENTS = ['#60cdff', '#4cc2a0', '#7fba57', '#e8b339', '#f7894a', '#f1707b', '#e07ac0', '#a18cf0'];
 type Flag = { [K in keyof Values]: Values[K] extends boolean ? K : never }[keyof Values];
@@ -102,8 +102,41 @@ export function Settings() {
             <button type="button" className="btn" onClick={() => void run(api.revealDatabase())}>Show in Explorer</button>
           </Item>
         </Group>
+        <Group title="Updates">
+          {flag('autoUpdate', Download, 'Update automatically',
+            'Downloads new versions and installs them while this window is closed. Your wallpaper stays.')}
+          <Updates version={env?.version} />
+        </Group>
       </div>
     </Page>
+  );
+}
+
+function describe(u: UpdateStatus) {
+  switch (u.state) {
+    case 'unavailable': return 'Not available in development builds';
+    case 'checking': return 'Checking for updates…';
+    case 'current': return 'You have the latest version';
+    case 'downloading':
+      return `Downloading version ${u.version}${u.percent === null ? '…' : ` · ${u.percent} %`}`;
+    case 'ready': return `Version ${u.version} is ready to install`;
+    case 'failed': return u.message;
+    default: return null;
+  }
+}
+
+function Updates({ version }: { version: string | undefined }) {
+  const u = useApp((a) => a.update);
+  const busy = u.state === 'checking' || u.state === 'downloading';
+  return (
+    <Item icon={RefreshCw} title={`WPManager ${version ?? ''}`}
+      text={<span role="status">{describe(u)}</span>}>
+      {u.state === 'ready'
+        ? <button type="button" className="btn btn-accent" onClick={() => void run(api.installUpdate())}>
+            Restart to update</button>
+        : <button type="button" className="btn" disabled={busy || u.state === 'unavailable'}
+            onClick={() => void run(api.checkForUpdate())}>Check for updates</button>}
+    </Item>
   );
 }
 

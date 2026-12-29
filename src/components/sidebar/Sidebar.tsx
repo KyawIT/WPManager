@@ -1,5 +1,5 @@
 import {
-  Clapperboard, Heart, House, Image, Images, ListMusic, type LucideIcon, Monitor, Plus, Search, Settings,
+  Clapperboard, Heart, House, Image, Images, ListMusic, type LucideIcon, Monitor, Plus, RefreshCw, Search, Settings,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useNowShowing } from '../../hooks/useNowShowing';
@@ -35,6 +35,7 @@ export function Sidebar() {
   const filter = useApp((s) => s.filter);
   const query = useApp((s) => s.query);
   const playlistId = useApp((s) => s.playlistId);
+  const update = useApp((s) => s.update);
   const { status } = useNowShowing();
   const library = (f: Filter) => navigate('library', { filter: f });
   const create = async () => {
@@ -81,6 +82,12 @@ export function Sidebar() {
           <Item icon={Settings} label="Settings" active={page === 'settings'} onClick={() => navigate('settings')} />
         </ul>
       </nav>
+      {update.state === 'ready' && (
+        <button type="button" className="btn btn-accent mx-3 mb-3" title={`Installs version ${update.version}`}
+          onClick={() => void run(api.installUpdate())}>
+          <RefreshCw size={15} />Restart to update
+        </button>
+      )}
       <footer className="caption mx-5 space-y-0.5 border-t border-stroke py-3">
         <p className="truncate text-fg">{status}</p>
         <p>{settings.closeToTray ? 'Closing keeps it in the tray' : 'Closing exits the app'}</p>

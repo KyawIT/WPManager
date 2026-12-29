@@ -1,6 +1,6 @@
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import type {
-  Environment, FitMode, ImportReport, Settings, Snapshot, WallpaperMode,
+  Environment, FitMode, ImportReport, Settings, Snapshot, UpdateStatus, WallpaperMode,
 } from '../types';
 
 /** Typed access to the Rust backend, which owns all state. */
@@ -33,6 +33,9 @@ export const api = {
   stopPlaylist: () => invoke<void>('stop_playlist'),
   cacheSize: () => invoke<number>('get_cache_size'),
   cleanCache: () => invoke<number>('clean_cache'),
+  updateStatus: () => invoke<UpdateStatus>('get_update_status'),
+  checkForUpdate: () => invoke<void>('check_for_update'),
+  installUpdate: () => invoke<void>('install_update'),
 };
 
 export const fileUrl = (path: string) => convertFileSrc(path);

@@ -15,6 +15,7 @@ use crate::db::Settings;
 use crate::error::{Error, Result};
 use crate::platform::accent;
 use crate::state::{App, ImportReport, Snapshot};
+use crate::updater;
 
 type S<'a> = State<'a, Arc<App>>;
 
@@ -189,4 +190,19 @@ pub async fn get_cache_size(state: S<'_>) -> Result<u64> {
 #[tauri::command]
 pub async fn clean_cache(state: S<'_>) -> Result<u64> {
     state.clean_cache()
+}
+
+#[tauri::command]
+pub async fn get_update_status(app: AppHandle) -> Result<updater::Status> {
+    Ok(updater::status(&app))
+}
+
+#[tauri::command]
+pub async fn check_for_update(app: AppHandle) -> Result<()> {
+    updater::check(&app).await
+}
+
+#[tauri::command]
+pub async fn install_update(app: AppHandle) -> Result<()> {
+    updater::install(&app)
 }

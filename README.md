@@ -1,28 +1,44 @@
 # WPManager
 
-A Windows 11 wallpaper manager for images and videos, with independent, synchronised and spanning wallpapers on several displays. Built with Rust, Tauri 2, React and WebView2.
+Image and video wallpapers for Windows 11, on one display or several.
 
-- **Sync**: the same wallpaper on every display.
-- **Independent**: a separate image or video for each display.
-- **Span**: one image or video across the whole desktop, using the real display positions.
-- Library with search, filters, favourites and playlists. Your files are referenced, not copied.
-- Videos play behind the desktop icons and pause when nobody can see them.
-- Closing the window removes the interface from memory. The wallpaper keeps running from the tray.
+### [⬇ Download WPManager for Windows](https://github.com/OWNER/WPManager/releases/latest/download/WPManager-Setup.exe)
 
-See [architecture](docs/ARCHITECTURE.md), [limitations](docs/LIMITATIONS.md) and [measurements](docs/PERFORMANCE.md).
+![The WPManager library](docs/screenshot.png)
 
 ## Install
 
-Run one of the installers from `src-tauri/target/release/bundle`:
+1. Download **WPManager-Setup.exe** with the link above and open it. Administrator rights are not needed.
+2. If Windows shows "Windows protected your PC", choose **More info**, then **Run anyway**. This appears because the installer is not code signed.
+3. Open **WPManager** from the Start menu.
 
-| File | Scope |
+WPManager keeps itself up to date. New versions are downloaded in the background and installed while the window is closed; your wallpaper comes back by itself. You can turn this off under **Settings > Updates**.
+
+For managed PCs there is also an [MSI installer](https://github.com/OWNER/WPManager/releases/latest/download/WPManager.msi). It installs for all users, needs administrator rights and asks before updating.
+
+## Use
+
+1. Click **Import media** or drop images and videos into the window. Your files stay where they are.
+2. Click a wallpaper, then **Apply**.
+3. With several displays, open **Displays** and choose a mode:
+
+| Mode | Result |
 |---|---|
-| `nsis/WPManager_<version>_x64-setup.exe` | Current user, no administrator rights |
-| `msi/WPManager_<version>_x64_en-US.msi` | All users, needs administrator rights |
+| Sync | The same wallpaper on every display |
+| Independent | A separate image or video for each display |
+| Span | One image or video across all displays |
 
-The installers are not code signed, so SmartScreen may show a warning. WebView2 is part of Windows 11; if it is missing, the installer downloads it.
+Closing the window keeps the wallpaper running. Right-click the tray icon to pause, skip to the next wallpaper or exit. **Playlists** change the wallpaper automatically.
 
-Data is stored in `%LOCALAPPDATA%\com.wpmanager.app`: the database, the thumbnail cache, logs and the WebView2 profiles.
+Videos pause behind fullscreen apps, on battery power and while the PC is locked. See the [measurements](docs/PERFORMANCE.md) and [known limitations](docs/LIMITATIONS.md).
+
+WPManager stores its data in `%LOCALAPPDATA%\com.wpmanager.app`. Its only network access is the update check on GitHub.
+
+---
+
+# For developers
+
+Built with Rust, Tauri 2, React and WebView2. Start with the [architecture](docs/ARCHITECTURE.md).
 
 ## Development setup
 
@@ -76,3 +92,11 @@ pnpm tauri build
 ```
 
 Tauri downloads NSIS and WiX 3 on the first build. The MSI step can only run on Windows, and WiX relies on the optional Windows feature **VBSCRIPT**. If `light.exe` fails, add it under Settings > System > Optional features. To build only the NSIS installer, use `pnpm tauri build --bundles nsis`.
+
+## Releases
+
+[release.yml](.github/workflows/release.yml) runs on every push to `main` that changes more than documentation. It tests the app, builds both installers, signs them and publishes a GitHub release. Installed copies look for a new release shortly after starting and then every twelve hours.
+
+The patch number rises by itself. For a bigger step, set `version` in `package.json`, for example to `1.1.0`.
+
+Updates are signed with the repository secret `TAURI_SIGNING_PRIVATE_KEY`. Installed copies accept only updates signed with the matching key, so keep a backup of it. If it is lost, everyone has to install the next version by hand. Forks need their own key: run `pnpm tauri signer generate`, then change `pubkey` and `endpoints` in `src-tauri/tauri.conf.json`.

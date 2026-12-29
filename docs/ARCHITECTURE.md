@@ -34,6 +34,10 @@ A video plays only when no pause reason applies: user, locked, asleep, display o
 | Displays change | The layout is read again after 0.4 seconds and applied. Assignments of missing displays are kept |
 | A player crashes | It is recreated, up to three times a minute |
 
+## Updates
+
+`updater.rs` reads `latest.json` from the newest GitHub release, downloads the installer and checks its signature, which also covers the version number. Before installing it stores whether the window was open and a wallpaper was active, so the new version continues the same way. If a silent installation fails, that version is only installed again on request. MSI installations are never updated silently, because they need administrator rights.
+
 ## Data
 
 SQLite with versioned migrations in `db/migrations`. Displays are identified by their device path, not by number.

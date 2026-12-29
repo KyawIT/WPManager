@@ -2,7 +2,7 @@ import { listen } from '@tauri-apps/api/event';
 import { useSyncExternalStore } from 'react';
 import type { Filter, Sort } from '../lib/library';
 import { api } from '../services/api';
-import type { Environment, Snapshot } from '../types';
+import type { Environment, Snapshot, UpdateStatus } from '../types';
 
 export type Page = 'home' | 'library' | 'playlists' | 'displays' | 'settings';
 const PAGES: Page[] = ['home', 'library', 'playlists', 'displays', 'settings'];
@@ -28,6 +28,7 @@ export interface AppState {
   monitorId: string | null;
   importing: { done: number; total: number } | null;
   notices: Notice[];
+  update: UpdateStatus;
 }
 
 const initialPage = () => {
@@ -38,7 +39,7 @@ const initialPage = () => {
 let state: AppState = {
   snapshot: null, environment: null, startupError: null, page: initialPage(), query: '',
   filter: 'all', sort: 'added', view: 'grid', detailsId: null, playlistId: null, monitorId: null,
-  importing: null, notices: [],
+  importing: null, notices: [], update: { state: 'idle' },
 };
 const listeners = new Set<() => void>();
 
@@ -110,8 +111,10 @@ export async function start() {
     await listen<Page>('navigate', (e) => navigate(e.payload));
     await listen<{ done: number; total: number }>('import-progress', (e) =>
       setState({ importing: e.payload.done < e.payload.total ? e.payload : null }));
-    const [snapshot, environment] = await Promise.all([api.snapshot(), api.environment()]);
-    setState({ snapshot, environment });
+    await listen<UpdateStatus>('update', (e) => setState({ update: e.payload }));
+    const [snapshot, environment, update] =
+      await Promise.all([api.snapshot(), api.environment(), api.updateStatus()]);
+    setState({ snapshot, environment, update });
   } catch (e) {
     setState({ startupError: String(e) });
   }

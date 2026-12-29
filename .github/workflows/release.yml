@@ -1,0 +1,87 @@
+name: Test and release
+
+# Every change to the app on main becomes a release that installed copies update to.
+# Pull requests are only tested.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**', 'LICENSE']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PNPM_VERSION: 12.31.0
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm install --global pnpm@$env:PNPM_VERSION
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - run: pnpm build
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            src-tauri/target
+          key: test-${{ hashFiles('src-tauri/Cargo.lock') }}
+      - run: cargo clippy --locked --all-targets --features tauri/custom-protocol -- -D warnings
+        working-directory: src-tauri
+      - run: cargo test --locked --lib --features tauri/custom-protocol
+        working-directory: src-tauri
+
+  release:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm install --global pnpm@$env:PNPM_VERSION
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            src-tauri/target/release/deps
+            src-tauri/target/release/build
+            src-tauri/target/release/.fingerprint
+          key: release-${{ hashFiles('src-tauri/Cargo.lock') }}
+      - name: Choose version
+        shell: bash
+        run: echo "VERSION=$(node scripts/next-version.mjs)" >> "$GITHUB_ENV"
+      - name: Build signed installers
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
+        run: |
+          pnpm tauri build --config src-tauri/tauri.release.conf.json --config "{\"version\":\"$VERSION\"}"
+      - name: Publish
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/prepare-release.mjs "$VERSION" "$GITHUB_REPOSITORY" release
+          gh release create "v$VERSION" release/* --target "$GITHUB_SHA" --latest \
+            --title "WPManager $VERSION" --generate-notes

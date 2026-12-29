@@ -89,6 +89,7 @@ export interface Settings {
   muted: boolean;
   volume: number;
   resumeAfterSleep: boolean;
+  autoUpdate: boolean;
 }
 
 export interface Snapshot {
@@ -115,6 +116,12 @@ export interface Environment {
   imageExtensions: string[];
   videoExtensions: string[];
 }
+
+export type UpdateStatus =
+  | { state: 'idle' | 'unavailable' | 'checking' | 'current' }
+  | { state: 'downloading'; version: string; percent: number | null }
+  | { state: 'ready'; version: string }
+  | { state: 'failed'; message: string };
 
 export interface ImportReport {
   added: number[];
