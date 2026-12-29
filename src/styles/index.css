@@ -1,0 +1,147 @@
+@import 'tailwindcss';
+
+/* Tokens. Values follow the Windows 11 colour roles (layers, strokes, text, control fills). */
+:root {
+  --accent: #60cdff;
+  --on-accent: #000000;
+
+  --text: rgb(255 255 255 / 0.96);
+  --text-2: rgb(255 255 255 / 0.72);
+  --text-3: rgb(255 255 255 / 0.54);
+  --page: rgb(39 39 39 / 0.86);
+  --card: rgb(255 255 255 / 0.05);
+  --card-hover: rgb(255 255 255 / 0.084);
+  --control: rgb(255 255 255 / 0.07);
+  --control-hover: rgb(255 255 255 / 0.1);
+  --subtle: rgb(255 255 255 / 0.06);
+  --stroke: rgb(255 255 255 / 0.08);
+  --stroke-strong: rgb(255 255 255 / 0.16);
+  --flyout: #2c2c2c;
+  --well: rgb(0 0 0 / 0.24);
+  --danger: #ff99a4;
+  --shadow: 0 8px 24px rgb(0 0 0 / 0.28);
+  color-scheme: dark;
+}
+:root[data-theme='light'] {
+  --text: rgb(0 0 0 / 0.9);
+  --text-2: rgb(0 0 0 / 0.64);
+  --text-3: rgb(0 0 0 / 0.56);
+  --page: rgb(251 251 251 / 0.86);
+  --card: rgb(255 255 255 / 0.72);
+  --card-hover: rgb(249 249 249 / 0.9);
+  --control: rgb(255 255 255 / 0.8);
+  --control-hover: rgb(243 243 243 / 1);
+  --subtle: rgb(0 0 0 / 0.045);
+  --stroke: rgb(0 0 0 / 0.08);
+  --stroke-strong: rgb(0 0 0 / 0.18);
+  --flyout: #fbfbfb;
+  --well: rgb(0 0 0 / 0.05);
+  --danger: #b10e1c;
+  --shadow: 0 8px 24px rgb(0 0 0 / 0.14);
+  color-scheme: light;
+}
+
+@theme inline {
+  --font-sans: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-fg: var(--text);
+  --color-fg-2: var(--text-2);
+  --color-fg-3: var(--text-3);
+  --color-page: var(--page);
+  --color-card: var(--card);
+  --color-card-hover: var(--card-hover);
+  --color-control: var(--control);
+  --color-control-hover: var(--control-hover);
+  --color-subtle: var(--subtle);
+  --color-stroke: var(--stroke);
+  --color-stroke-strong: var(--stroke-strong);
+  --color-flyout: var(--flyout);
+  --color-well: var(--well);
+  --color-danger: var(--danger);
+  --radius-control: 4px;
+  --radius-card: 8px;
+  --shadow-flyout: var(--shadow);
+}
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body {
+    background: transparent;
+    color: var(--text);
+    font: 14px/20px var(--font-sans);
+    user-select: none;
+    overflow: hidden;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  img, video { -webkit-user-drag: none; }
+  :focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
+  ::-webkit-scrollbar { width: 12px; height: 12px; }
+  ::-webkit-scrollbar-thumb {
+    background: var(--text-3); border: 4.5px solid transparent; border-radius: 6px;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover { border-width: 3px; }
+  option { background: var(--flyout); color: var(--text); }
+}
+
+@layer components {
+  .page-title { font: 600 28px/36px var(--font-display); }
+  .section-title { font: 600 18px/24px var(--font-display); }
+  .caption { font-size: 12px; line-height: 16px; color: var(--text-2); }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 32px; padding: 0 12px; border-radius: 4px; white-space: nowrap;
+    background: var(--control); border: 1px solid var(--stroke); transition: background 90ms;
+  }
+  .btn:hover:not(:disabled) { background: var(--control-hover); }
+  .btn:active:not(:disabled) { color: var(--text-2); }
+  .btn:disabled { opacity: 0.4; }
+  .btn-accent { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+  .btn-accent:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 90%, transparent); }
+  .btn-accent:active:not(:disabled) {
+    background: color-mix(in srgb, var(--accent) 80%, transparent); color: var(--on-accent);
+  }
+  .btn-icon {
+    display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 4px;
+    color: var(--text-2); transition: background 90ms;
+  }
+  .btn-icon:hover:not(:disabled) { background: var(--subtle); color: var(--text); }
+  .btn-icon:disabled { opacity: 0.35; }
+
+  .field {
+    height: 32px; padding: 0 10px; border-radius: 4px; background: var(--control);
+    border: 1px solid var(--stroke); border-bottom-color: var(--stroke-strong); min-width: 0;
+  }
+  .field:hover { background: var(--control-hover); }
+  input.field { user-select: text; }
+  input.field:focus { outline: none; border-bottom: 2px solid var(--accent); }
+
+  input[type='range'] { accent-color: var(--accent); height: 20px; }
+
+  .media {
+    position: relative; overflow: hidden; border-radius: 8px; background: var(--well);
+    box-shadow: inset 0 0 0 1px var(--stroke);
+  }
+  .media::after {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    box-shadow: inset 0 0 0 1px var(--stroke);
+  }
+
+  dialog {
+    margin: auto; padding: 0; color: var(--text); background: var(--flyout); border-radius: 8px;
+    border: 1px solid var(--stroke-strong); box-shadow: var(--shadow);
+  }
+  dialog::backdrop { background: rgb(0 0 0 / 0.4); }
+  dialog[open] { animation: pop 120ms ease-out; }
+
+  .fade { animation: fade 140ms ease-out; }
+}
+
+@keyframes fade { from { opacity: 0; } }
+@keyframes pop { from { opacity: 0; transform: scale(0.98); } }
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation: none !important; transition: none !important; }
+}

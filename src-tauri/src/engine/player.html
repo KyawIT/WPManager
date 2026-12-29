@@ -1,0 +1,88 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+  video { position: absolute; inset: 0; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<video id="v" playsinline disablepictureinpicture disableremoteplayback crossorigin="anonymous"></video>
+<script>
+'use strict';
+const video = document.getElementById('v');
+const host = window.chrome.webview;
+const send = (m) => host.postMessage(JSON.stringify(m));
+let wantPlay = false;
+let ready = false;
+
+function applyOptions(o) {
+  video.style.objectFit = o.objectFit;
+  video.muted = o.muted;
+  video.volume = o.volume;
+  const restart = o.loop && video.ended;
+  video.loop = o.loop;
+  if (restart && wantPlay) play();
+}
+function play() {
+  wantPlay = true;
+  video.play().catch((e) => {
+    // A pause that arrives while play() is pending rejects with AbortError. That is not a failure.
+    if (e.name !== 'AbortError' && !video.error) send({ type: 'error', message: e.message });
+  });
+}
+function markReady() {
+  if (ready) return;
+  ready = true;
+  send({ type: 'ready' });
+}
+video.addEventListener('loadeddata', () => {
+  if (probing) return;
+  // Wait until the first frame has been presented so the swap never shows black.
+  if (wantPlay) video.requestVideoFrameCallback(() => requestAnimationFrame(markReady));
+  setTimeout(markReady, 700);
+});
+video.addEventListener('error', () => {
+  const names = { 2: 'The file could not be read', 3: 'The video could not be decoded',
+                  4: 'This video format is not supported' };
+  send({ type: 'error', message: names[video.error?.code] ?? 'Playback failed' });
+});
+
+let probing = false;
+function probe() {
+  probing = true;
+  video.muted = true;
+  video.addEventListener('loadedmetadata', () => {
+    video.currentTime = Number.isFinite(video.duration) ? Math.min(1, video.duration / 4) : 0;
+  }, { once: true });
+  video.addEventListener('seeked', () => {
+    const c = document.createElement('canvas');
+    const s = Math.min(1, 640 / video.videoWidth);
+    c.width = Math.max(1, Math.round(video.videoWidth * s));
+    c.height = Math.max(1, Math.round(video.videoHeight * s));
+    c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
+    send({ type: 'probe', width: video.videoWidth, height: video.videoHeight,
+           duration: Number.isFinite(video.duration) ? video.duration : null,
+           jpeg: c.toDataURL('image/jpeg', 0.85).split(',')[1] });
+  }, { once: true });
+}
+
+host.addEventListener('message', ({ data }) => {
+  switch (data.type) {
+    case 'load':
+      if (data.probe) probe();
+      else { applyOptions(data.options); wantPlay = data.play; }
+      video.preload = 'auto';
+      video.src = `https://${data.host}/${encodeURIComponent(data.file)}`;
+      if (!data.probe && data.play) play();
+      break;
+    case 'options': applyOptions(data.options); break;
+    case 'play': play(); break;
+    case 'pause': wantPlay = false; video.pause(); break;
+  }
+});
+send({ type: 'hello' });
+</script>
+</body>
+</html>
