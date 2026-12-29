@@ -57,6 +57,7 @@ fn show(app: &AppHandle, page: Option<&str>) -> Result<()> {
     let effects: WindowEffectsConfig = EffectsBuilder::new().effect(Effect::Mica).build();
     let window = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App(url.into()))
         .title("WPManager")
+        .data_directory(state.paths.data.join("webview").join("window"))
         .inner_size(size.0, size.1)
         .min_inner_size(860.0, 560.0)
         .maximized(saved.is_some_and(|p| p.maximized))
@@ -64,6 +65,8 @@ fn show(app: &AppHandle, page: Option<&str>) -> Result<()> {
         .decorations(false)
         .shadow(true)
         .transparent(true)
+        // Black with zero alpha is what lets the Mica backdrop through the window surface.
+        .background_color(tauri::utils::config::Color(0, 0, 0, 0))
         .effects(effects)
         .theme(native_theme(state.db.settings()?.theme))
         .visible(false)
@@ -105,6 +108,9 @@ fn install_max_button(window: &WebviewWindow) -> Result<()> {
                 tracing::debug!("{name}: {e}");
             }
         });
+        if let Err(e) = w.hwnd().map_err(Into::into).and_then(titlebar::extend_backdrop) {
+            tracing::warn!("Mica is unavailable: {e}");
+        }
         let r = w.hwnd().map_err(Into::into).and_then(|h| {
             titlebar::install(h, w.scale_factor().unwrap_or(1.0), callback)
         });

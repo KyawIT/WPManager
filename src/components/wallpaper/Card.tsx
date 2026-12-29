@@ -24,7 +24,7 @@ export function Card({ wallpaper: w, active, onRemove }: Props) {
       <button type="button" aria-label={describe(w, active)} onClick={() => open(w)}
         className="block w-full rounded-card text-left">
         <Thumb wallpaper={w}
-          className={`aspect-video w-full ${active ? 'outline-2 outline-offset-2 outline-accent' : ''}`} />
+          className={`aspect-video w-full ${active ? 'outline-2 -outline-offset-2 outline-accent' : ''}`} />
         <span className="mt-2 block truncate pr-7">{titleOf(w)}</span>
         <span className="caption flex items-center gap-1.5">
           {w.kind === 'video' ? <Film size={12} /> : <Image size={12} />}

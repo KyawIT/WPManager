@@ -1,5 +1,6 @@
 import { ImagePlus } from 'lucide-react';
 import { useEffect, useRef } from 'react';
+import { ErrorBoundary } from '../components/common/ErrorBoundary';
 import { Notices } from '../components/common/Notices';
 import { TitleBar } from '../components/common/TitleBar';
 import { Sidebar } from '../components/sidebar/Sidebar';
@@ -37,7 +38,10 @@ function Shell() {
   const removal = useRemoval();
   const scroller = useRef<HTMLElement>(null);
   const details = snapshot?.wallpapers.find((w) => w.id === detailsId);
-  useEffect(() => scroller.current?.scrollTo(0, 0), [page, detailsId]);
+  useEffect(() => {
+    // Braces matter: scrollTo returns a promise in current Chromium, not undefined.
+    void scroller.current?.scrollTo(0, 0);
+  }, [page, detailsId]);
   const active = Object.values(snapshot?.assignments ?? {}).some((a) => a.wallpaperId === detailsId);
   return (
     <div className="flex h-full">
@@ -50,12 +54,14 @@ function Shell() {
           </p>
         )}
         <main ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
+          <ErrorBoundary key={`${page}${detailsId}`}>
           {details ? <Details wallpaper={details} active={active} onRemove={removal.ask} />
             : page === 'home' ? <Home onRemove={removal.ask} />
             : page === 'library' ? <Library onRemove={removal.ask} />
             : page === 'playlists' ? <Playlists />
             : page === 'displays' ? <Displays />
             : <Settings />}
+          </ErrorBoundary>
         </main>
       </div>
       {dragging && (

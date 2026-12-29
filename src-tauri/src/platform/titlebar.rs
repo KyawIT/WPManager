@@ -8,6 +8,8 @@ use std::sync::OnceLock;
 
 use windows::core::w;
 use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, RECT, WPARAM};
+use windows::Win32::Graphics::Dwm::DwmExtendFrameIntoClientArea;
+use windows::Win32::UI::Controls::MARGINS;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     TrackMouseEvent, TME_LEAVE, TME_NONCLIENT, TRACKMOUSEEVENT,
@@ -73,6 +75,14 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
         }
         _ => DefWindowProcW(hwnd, msg, wp, lp),
     }
+}
+
+/// Lets the system backdrop cover the client area. Windows draws it only behind the frame, and
+/// this window has none.
+pub fn extend_backdrop(hwnd: HWND) -> Result<()> {
+    let all = MARGINS { cxLeftWidth: -1, cxRightWidth: -1, cyTopHeight: -1, cyBottomHeight: -1 };
+    unsafe { DwmExtendFrameIntoClientArea(hwnd, &all)? };
+    Ok(())
 }
 
 /// Adds the button to `parent`. Must be called on the thread that owns the window.

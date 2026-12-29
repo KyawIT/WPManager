@@ -73,7 +73,7 @@ export function Dialog(props: {
   title: string; children: ReactNode; onClose: () => void; actions: ReactNode; wide?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => ref.current?.showModal(), []);
+  useEffect(() => { ref.current?.showModal(); }, []);
   return (
     <dialog ref={ref} aria-label={props.title} className={props.wide ? "w-[720px]" : "w-[420px]"}
       onCancel={(e) => { e.preventDefault(); props.onClose(); }}
