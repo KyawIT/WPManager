@@ -2,7 +2,7 @@
 
 Image and video wallpapers for Windows 11, on one display or several.
 
-### [⬇ Download WPManager for Windows](https://github.com/OWNER/WPManager/releases/latest/download/WPManager-Setup.exe)
+### [⬇ Download WPManager for Windows](https://github.com/KyawIT/WPManager/releases/latest/download/WPManager-Setup.exe)
 
 ![The WPManager library](docs/screenshot.png)
 
@@ -14,7 +14,7 @@ Image and video wallpapers for Windows 11, on one display or several.
 
 WPManager keeps itself up to date. New versions are downloaded in the background and installed while the window is closed; your wallpaper comes back by itself. You can turn this off under **Settings > Updates**.
 
-For managed PCs there is also an [MSI installer](https://github.com/OWNER/WPManager/releases/latest/download/WPManager.msi). It installs for all users, needs administrator rights and asks before updating.
+For managed PCs there is also an [MSI installer](https://github.com/KyawIT/WPManager/releases/latest/download/WPManager.msi). It installs for all users, needs administrator rights and asks before updating.
 
 ## Use
 
